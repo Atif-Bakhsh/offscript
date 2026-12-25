@@ -7,6 +7,7 @@ from backend.conversation_rules import (
     confirmation_allowed,
     has_booking_claim,
     has_retracted_preference_claim,
+    is_opt_out,
     mentions_exact_slot,
     requested_slot_change,
     times_in_text,
@@ -118,6 +119,24 @@ class ConversationRuleTests(unittest.TestCase):
         self.assertTrue(
             has_retracted_preference_claim("Tomorrow works. Would Thursday at 7 PM work?")
         )
+
+    def test_opt_outs_and_requests_for_another_time(self):
+        for value in (
+            "Don't call me",
+            "Do not ever call me again",
+            "Never contact me",
+            "Quit calling",
+            "Remove me",
+            "Lose my number",
+        ):
+            self.assertTrue(is_opt_out(value), value)
+        for value in (
+            "Don't call me tomorrow, call me Thursday at 7 PM",
+            "Please don't call before 5 PM",
+            "Never mind, Thursday works",
+            "Call me on Thursday",
+        ):
+            self.assertFalse(is_opt_out(value), value)
 
     def test_slot_changes_invalidate_old_authorization(self):
         for value in (

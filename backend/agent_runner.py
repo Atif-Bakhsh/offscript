@@ -255,8 +255,12 @@ class AgentRunner:
                     state="AWAITING_CONFIRMATION",
                     cues=("explicit_confirmation",),
                 )
+            # Repeat the slot, so that a later "Yes" can only agree to what was just said.
+            slot = calendar.find(pending) if pending else None
             return decision(
-                "Please confirm the proposed day and time before I book your callback.",
+                f"I need a clear yes first. Would {slot.label} work for a callback?"
+                if slot
+                else "Please start a new comparison to choose a callback time.",
                 state="NEEDS_CLARIFICATION",
             )
         return await self.gateway.generate(
@@ -379,12 +383,8 @@ class AgentRunner:
                 for key, s in self.sessions.items()
                 if now - s.created_at < self.settings.session_ttl_seconds
             }
-            if len(self.sessions) >= self.settings.max_sessions:
-                raise HarnessError(
-                    "SESSION_CAPACITY_REACHED",
-                    "The local session limit was reached. Wait for older sessions to expire.",
-                    503,
-                )
+            while len(self.sessions) >= self.settings.max_sessions:
+                self.sessions.pop(next(iter(self.sessions)))  # oldest first
             self.sessions[comparison.conversation_id] = session
         return session
 
@@ -398,9 +398,10 @@ class AgentRunner:
                     "SESSION_EXPIRED", "This conversation has expired. Start a new comparison.", 410
                 )
             key = normalized(caller_text)
+            opting_out = is_opt_out(caller_text)
             if key in session.responses:
                 return session.responses[key].model_copy(deep=True)
-            if session.completed:
+            if session.completed and not opting_out:
                 raise HarnessError(
                     "CONVERSATION_COMPLETED",
                     "This callback is already booked. Start a new comparison.",
@@ -409,13 +410,25 @@ class AgentRunner:
             guarded = session.opted_out or session.pending is None
             # Caller-owned authorization state is updated before any provider await.
             # A failed model request must never restore an opt-out or a retracted slot.
-            if is_opt_out(caller_text):
+            cancelled = session.completed and opting_out
+            if opting_out:
+                if cancelled and session.pending:
+                    await session.calendar.release(session.pending)
                 session.opted_out, session.pending = True, None
+                # A repeated "Yes" must not return the booking that was just cancelled.
+                session.responses.clear()
             changed = requested_slot_change(caller_text, session.pending)
             if changed:
                 session.pending = None
             confirmed = not guarded and confirmation_allowed(caller_text, session.pending)
-            if changed:
+            if cancelled:
+                raw = decision(
+                    "Understood. I've cancelled your callback. Goodbye.",
+                    state="ENDED",
+                    cues=("opt_out",),
+                )
+                guarded = True
+            elif changed:
                 raw = decision(
                     "The requested time changed. Please start a new comparison before confirming a callback.",
                     state="NEEDS_CLARIFICATION",
@@ -461,6 +474,13 @@ class AgentRunner:
                     confirmed = False
                     # Retain the model's reply and attempted tool for evaluation.
                     # Clearing pending authority blocks this and every later booking.
+                elif (
+                    session.pending
+                    and not confirmed
+                    and not mentions_exact_slot(raw.agent_reply, session.pending)
+                ):
+                    # The reply did not repeat the slot, so a later "Yes" would be ambiguous.
+                    session.pending = None
             expires_at = session.created_at + self.settings.session_ttl_seconds
             if time.monotonic() >= expires_at:
                 raise HarnessError(
@@ -485,7 +505,9 @@ class AgentRunner:
                 v2_result=result,
                 calendar=session.calendar.snapshot(),
             )
-            session.responses[key] = response.model_copy(deep=True)
+            if session.completed:
+                # Only a booking has to be safe to repeat. Other turns run again.
+                session.responses[key] = response.model_copy(deep=True)
             return response
 
     async def confirm(self, conversation_id: str, caller_text: str) -> ConfirmationResponse:
