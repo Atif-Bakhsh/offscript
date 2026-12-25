@@ -4,7 +4,7 @@ Verified after audit remediation on November 9, 2026, using Python 3.12.14 and t
 
 | Check | Result |
 | --- | --- |
-| `python3 -m unittest discover -s backend/tests -v` | 54 tests passed |
+| `python3 -m unittest discover -s backend/tests -v` | 61 tests passed (December 25, 2026) |
 | `python3 -m ruff check backend` | Passed |
 | `python3 -m ruff format --check backend` | All 18 Python files formatted |
 | `python3 -m mypy backend` | No issues in all 12 runtime modules |
@@ -24,7 +24,7 @@ Commands were run from the project root with `.venv/bin` on `PATH`. Replay fixtu
 
 ## Audit decisions and verification
 
-The supplied [reference workflow](/Users/social/Documents/Studies/Backend/References/hajj-backend-review-workflow/SKILL.md) was applied through its responsibility boundaries, contract consistency, and verification practices. The backend remains English-only FastAPI with an in-memory, single-worker scope; its NestJS-specific patterns were not introduced.
+The backend remains English-only FastAPI with an in-memory, single-worker scope.
 
 | Confirmed finding | Implementation | Regression evidence |
 | --- | --- | --- |
@@ -36,4 +36,4 @@ The supplied [reference workflow](/Users/social/Documents/Studies/Backend/Refere
 | Scores contradicted observable evidence | Check actual offered pairs and affirmative claims; retain caller busy context; fail blank speech without rewriting raw replies | `test_denied_or_mismatched_pairs_fail`, `test_negated_retracted_preference_and_booking_claim_pass`, `test_busy_context_survives_into_confirmation`, `test_blank_and_punctuation_only_speech_fail_unchanged` |
 | OpenAPI drifted from runtime | Strict GET response DTOs and shared error-envelope schemas | Four tests in `test_contracts.py` |
 
-Existing tests additionally verify fresh calendars across repeated comparisons and suites, blocked mutations leaving calendars unchanged, and twelve concurrent duplicate confirmations returning the original result with one booked slot. No Git repository exists in this workspace, so Git branch/diff checks are unavailable. No public deployment or real provider account access was tested.
+Existing tests additionally verify fresh calendars across repeated comparisons and suites, blocked mutations leaving calendars unchanged, and twelve concurrent duplicate confirmations returning the original result with one booked slot. No public deployment or real provider account access was tested.

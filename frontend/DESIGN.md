@@ -1,6 +1,6 @@
 # Design direction and Unslop audit
 
-This implementation uses [Unslop](https://heydamir.design/unslop) by **Damir Sokolovsky** ([@heydamir](https://x.com/heydamir)), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The local skill source is `/Users/social/Downloads/unslop-main/skills/unslop/SKILL.md`. The design guidance has been adapted to OffScript's explicitly requested palette, typefaces, labels, and CTA style.
+This implementation uses [Unslop](https://heydamir.design/unslop) by **Damir Sokolovsky** ([@heydamir](https://x.com/heydamir)), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The design guidance has been adapted to OffScript's explicitly requested palette, typefaces, labels, and CTA style.
 
 ## Direction
 
