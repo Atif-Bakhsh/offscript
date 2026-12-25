@@ -19,7 +19,7 @@ function PillarBadges({ turn, version }: { turn: AgentTurnOutput; version: strin
 export function Scorecard({ report, loading, error, onRun, onInspect }: ScorecardProps) {
   const metrics = report ? suiteMetrics(report) : null
   return <section className="scorecard-section architectural-section" aria-labelledby="scorecard-title" aria-busy={loading}>
-    <SectionHeading index="03" label="SUITE SCORECARD" title="The difference, measured">
+    <SectionHeading index="03" label="SUITE SCORECARD" title={report?.execution.source === 'live_model' ? 'The difference, measured' : 'Scorer check on fixtures'}>
       <button className="secondary-button" disabled={loading} onClick={onRun}>{loading ? 'Evaluating five cases…' : 'Run suite again'} <span aria-hidden="true">↗</span></button>
     </SectionHeading>
     <Diagnostic error={error} />

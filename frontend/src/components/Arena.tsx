@@ -80,7 +80,7 @@ export function Arena({ comparison, scenario, readOnly, loading, confirmLoading,
   const pending = refined?.turn1.conversation_state === 'AWAITING_CONFIRMATION' && refined.turn1.proposed_slot && !refined.turn2 && !confirmationAttempted
   return <section id="arena" className="arena-section architectural-section" aria-labelledby="arena-title" aria-busy={loading}>
     <SectionHeading index="02" label="EXECUTION ARENA" title="Same caller. Different decisions.">
-      <p>Prompt behavior is measured. Python authorizes every write.</p>
+      <p>Two prompts, the same caller. Python authorizes every write.</p>
     </SectionHeading>
     {readOnly && <div className="snapshot-notice"><div><strong>Read-only suite snapshot</strong><p>These are the exact batch results. Start a fresh comparison to interact with this case.</p></div><button className="secondary-button" onClick={onFresh}>Start fresh comparison</button></div>}
     {loading ? <Loading text="Comparing baseline and state-guarded prompts" /> : !comparison ? <div className="empty-state">Select a scenario to inspect the agents’ decisions</div> : <>

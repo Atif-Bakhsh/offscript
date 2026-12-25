@@ -1,5 +1,7 @@
 # OffScript
 
+[![CI](https://github.com/Atif-Bakhsh/offscript/actions/workflows/ci.yml/badge.svg)](https://github.com/Atif-Bakhsh/offscript/actions/workflows/ci.yml)
+
 An English-only voice-agent reliability lab. Compare a naive sales prompt with a state-guarded prompt, inspect four-pillar evaluation evidence, and exercise a Python-controlled mock booking gate.
 
 The application simulates transcripts and callbacks. It runs locally with one backend worker and in-memory conversation state. Restarting the backend clears sessions; sessions also expire after 30 minutes. Authentication, public deployment, durable storage, microphone processing, and telephony are outside this phase.
@@ -29,7 +31,7 @@ The frontend uses React, TypeScript, Vite, native Fetch, and CSS variables. The 
 
 ## Replay and live execution
 
-Startup always requests **replay** for TC-01 and the five-case suite. Replay needs no credentials. Its curated, validated fixtures produce the calculated Turn-1 benchmark of **20% → 100%**, four confirmed callbacks, and five confirmation checks including the opt-out. These fixtures are not proof of live model performance.
+Startup always requests **replay** for TC-01 and the five-case suite. Replay needs no credentials. It checks the scorer against hand-written replies: the v1 replies pass 1 of 5 cases on Turn 1 and the v2 replies pass 5 of 5, followed by four confirmed callbacks and five confirmation checks including the opt-out. Neither prompt runs in replay, so these numbers say nothing about how a live model performs.
 
 The header's backend status describes the backend's configured default. The run-mode selector controls subsequent comparison and suite requests; actual execution provenance is shown with each result. An existing conversation keeps its original mode for confirmation.
 
@@ -72,4 +74,3 @@ Backend verification commands:
 ```
 
 Exact results and browser coverage are recorded in [frontend/VALIDATION.md](frontend/VALIDATION.md). Dependency versions are locked in `frontend/package-lock.json` and `backend/requirements.lock`.
-# offscript

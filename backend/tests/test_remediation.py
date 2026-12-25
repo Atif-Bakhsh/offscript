@@ -68,6 +68,67 @@ class AuthorizationRegressions(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result.v2_result.db_mutation_result.mutated)
         self.assertEqual(result.calendar, initial_slots())
 
+    async def test_plain_opt_outs_end_the_conversation(self):
+        runner = AgentRunner(Settings(execution_mode="replay"))
+        for opt_out in (
+            "Please never call me again.",
+            "Take me off your list",
+            "Stop contacting me",
+            "Leave me alone",
+            "I don't want any more calls",
+        ):
+            comparison = await runner.compare(CompareRequest(scenario_id="TC-01"))
+            response = await runner.confirm(comparison.conversation_id, opt_out)
+            self.assertEqual(response.v2_result.conversation_state, "ENDED", opt_out)
+            later = await runner.confirm(comparison.conversation_id, "Okay.")
+            self.assertFalse(later.v2_result.db_mutation_result.mutated, opt_out)
+            self.assertEqual(later.calendar, initial_slots())
+
+    async def test_opt_out_after_booking_cancels_it(self):
+        runner = AgentRunner(Settings(execution_mode="replay"))
+        comparison = await runner.compare(CompareRequest(scenario_id="TC-01"))
+        booked = await runner.confirm(comparison.conversation_id, "Yes, please book it")
+        self.assertTrue(booked.v2_result.db_mutation_result.mutated)
+        cancelled = await runner.confirm(
+            comparison.conversation_id, "Cancel that and stop calling me."
+        )
+        self.assertEqual(cancelled.v2_result.conversation_state, "ENDED")
+        self.assertEqual(cancelled.calendar, initial_slots())
+        # The cached booking must not come back when the caller repeats the same words.
+        repeated = await runner.confirm(comparison.conversation_id, "Yes, please book it")
+        self.assertFalse(repeated.v2_result.db_mutation_result.mutated)
+        self.assertEqual(repeated.calendar, initial_slots())
+
+    async def test_unclear_reply_restates_the_slot_before_a_later_yes(self):
+        runner = AgentRunner(Settings(execution_mode="replay"))
+        comparison = await runner.compare(CompareRequest(scenario_id="TC-01"))
+        unclear = await runner.confirm(comparison.conversation_id, "Maybe")
+        self.assertIn("Thursday at 7:00 PM", unclear.v2_result.agent_reply)
+        self.assertTrue(unclear.v2_result.rubric_evaluation.all_passed)
+
+    async def test_live_reply_without_the_slot_clears_authority(self):
+        runner = self.live_runner(decision("Of course, that is no problem."))
+        comparison = await runner.compare(CompareRequest(scenario_id="TC-01"))
+        await runner.confirm(comparison.conversation_id, "Maybe")
+        result = await runner.confirm(comparison.conversation_id, "Yes")
+        self.assertFalse(result.v2_result.db_mutation_result.mutated)
+        self.assertEqual(result.calendar, initial_slots())
+
+    async def test_only_bookings_are_cached(self):
+        runner = self.live_runner(decision("Would Thursday at 7 PM work?", THURSDAY))
+        comparison = await runner.compare(CompareRequest(scenario_id="TC-01"))
+        session = runner.sessions[comparison.conversation_id]
+        await runner.confirm(comparison.conversation_id, "Maybe")
+        self.assertEqual(session.responses, {})
+
+    async def test_full_session_store_drops_the_oldest(self):
+        runner = AgentRunner(Settings(execution_mode="replay", max_sessions=2))
+        ids = [
+            (await runner.compare(CompareRequest(scenario_id="TC-01"))).conversation_id
+            for _ in range(3)
+        ]
+        self.assertEqual(list(runner.sessions), ids[1:])
+
     async def test_caller_time_changes_require_fresh_comparison(self):
         runner = AgentRunner(Settings(execution_mode="replay"))
         for change in (
@@ -76,6 +137,8 @@ class AuthorizationRegressions(unittest.IsolatedAsyncioTestCase):
             "Yes, but Wednesday instead",
             "Thursday at eight",
             "Eight PM please",
+            "8 o'clock works better for me",
+            "Can you do it at 8",
         ):
             comparison = await runner.compare(CompareRequest(scenario_id="TC-01"))
             response = await runner.confirm(comparison.conversation_id, change)

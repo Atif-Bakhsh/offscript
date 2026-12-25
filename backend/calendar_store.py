@@ -64,6 +64,13 @@ class CalendarStore:
     def find(self, ref: SlotReference) -> CalendarSlot | None:
         return next((s.model_copy() for s in self._slots if same_slot(s, ref)), None)
 
+    async def release(self, ref: SlotReference) -> None:
+        """Free a slot this conversation booked, after the caller opts out."""
+        async with self._lock:
+            for slot in self._slots:
+                if same_slot(slot, ref) and slot.status == "BOOKED_BY_AGENT":
+                    slot.status = "AVAILABLE"
+
     def rejection_reason(self, ref: SlotReference) -> str | None:
         if ref.day in {"Saturday", "Sunday"} or not "09:00" <= ref.time_24h < "20:00":
             return "OUTSIDE_OPERATING_HOURS"

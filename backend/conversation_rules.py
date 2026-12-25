@@ -29,13 +29,19 @@ def normalized(text: str) -> str:
     return text.lower().replace("’", "'").replace("…", " ").strip()
 
 
+# "Don't call me tomorrow" asks for another time, so it is not an opt-out.
+_OPT_OUT = re.compile(
+    r"\b(?:(?:do not|don't|never|stop|quit)(?: ever)? "
+    r"(?:call|calling|contact|contacting|phone|phoning)\b"
+    r"(?! (?:me )?(?:before|until|today|tomorrow|tonight)\b)|"
+    r"(?:do not|don't) want (?:any |any more |more |your |these )?calls\b|"
+    r"(?:take|remove) (?:me|my number)\b|leave me alone\b|lose my number\b|"
+    r"not interested\b|no more calls\b|unsubscribe\b)"
+)
+
+
 def is_opt_out(text: str) -> bool:
-    return bool(
-        re.search(
-            r"\b(?:do not call|don't call|stop calling|remove (?:me|my number)|not interested|no more calls|unsubscribe)\b",
-            normalized(text),
-        )
-    )
+    return bool(_OPT_OUT.search(normalized(text)))
 
 
 def _clock_value(match: re.Match[str]) -> str:
@@ -185,7 +191,7 @@ def requested_slot_change(text: str, pending: SlotReference | None) -> bool:
         return True
     if times and times != {pending.time_24h}:
         return True
-    # Worded clock requests cannot be matched to the numeric pending slot.
+    # Clock requests in words or without a.m./p.m. cannot be matched to the numeric pending slot.
     # Invalidate that authorization rather than letting a later "Yes" reuse it.
     clock_words = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
     if re.search(
@@ -193,7 +199,8 @@ def requested_slot_change(text: str, pending: SlotReference | None) -> bool:
         + clock_words
         + r"|"
         + clock_words
-        + r"\s*(?:[ap]\.?m\.?|o'clock)|noon|midnight)\b",
+        + r"\s*(?:[ap]\.?m\.?|o'clock)|noon|midnight|\d{1,2}\s*o'clock"
+        + r"|at\s+\d{1,2}(?!\d|:|\s*[ap]\.?m))\b",
         value,
     ):
         return True

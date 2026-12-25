@@ -132,7 +132,7 @@ def create_app(settings: Settings | None = None, runner: AgentRunner | None = No
             },
             503: {
                 "model": ErrorResponse,
-                "description": "API_KEY_REQUIRED or SESSION_CAPACITY_REACHED.",
+                "description": "API_KEY_REQUIRED.",
             },
             504: {
                 "model": ErrorResponse,
